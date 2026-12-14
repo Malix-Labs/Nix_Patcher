@@ -1,143 +1,236 @@
-# [@Malix-Labs](https://github.com/Malix-Labs) Own [Repository Template](https://docs.github.com/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
+# Nix_Patcher
 
-After creating a repository from the [@Malix-Labs](https://github.com/Malix-Labs) [repository template](https://docs.github.com/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template), this file is to be cleared.
-It is accessible online at <https://github.com/Malix-Labs/Template#readme>
+Declarative, zero-maintenance Nix library to patch external packages, files, modules, trees, and flakes with patches or PRs applied simultaneously.
 
-## Usage
+## Setup
 
-1. [ ] [Create a repository from this template](https://docs.github.com/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template#creating-a-repository-from-a-template)
-2. [ ] Search "`github.com/Malix-Labs/<REPOSITORY>`" and replace all "`<REPOSITORY>`" by the Repository name
-3. [ ] Apply [GitHub settings & rulesets](https://github.com/Malix-Labs/Template-Infra) (either via Terranix + OpenTofu or `nix run github:Malix-Labs/Template-Infra -- Malix-Labs/<REPOSITORY>`)
+### Flakes
 
-Companion repositories:
+1. Add to `flake.nix`:
 
-- [Malix-Labs/Template-Nix](https://github.com/Malix-Labs/Template-Nix): reusable `flake-parts` formatting, linting, and devShell defaults
-- [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra): reusable Terranix + OpenTofu modules and single-repo bootstrapper for GitHub settings and rulesets
-- [Malix-Labs/remplate](https://github.com/Malix-Labs/remplate): single-root Git template syncing CLI & reusable GitHub Workflow
+   ```nix
+   inputs.patcher = {
+     url = "github:Malix-Labs/Nix_Patcher";
+     inputs.nixpkgs.follows = "nixpkgs";
+   };
+   ```
 
-## Features
+2. Update lockfile:
 
-### Branching
+   ```bash
+   nix flake update patcher
+   ```
 
-Inspired by [Trunk-Based Development](https://trunkbaseddevelopment.com/) / [GitHub Flow](https://docs.github.com/get-started/using-github/github-flow)
+### tack (<https://github.com/manic-systems/tack>)
 
-- **Default (`main`/`master`)**: the single source of truth, fully protected
-- **Issues (`issue/*`)**: short-lived branches for individual issues
-- **Archives (`archive/**/*`)**: branches for archival purposes
-- **Releases (`release/*`)**: branches for preparing a release
-	- **Releases' Issues (`release/*/issue/*`)**: issue work scoped under a specific release
-	- **Releases' Archives (`release/*/archive/**/*`)**: archival work scoped under a specific release
+1. Add dependency:
 
-### Tags
+   ```bash
+   tack add patcher https://github.com/Malix-Labs/Nix_Patcher
+   ```
 
-Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
+2. Import in Nix expression:
 
-Using [Semantic Versioning (SemVer)](https://semver.org/) _(current: [v2](https://semver.org/spec/v2.0.0.html))_
+   ```nix
+   patcher = import (import ./.tack).patcher { inherit pkgs; };
+   ```
 
-Each push to the default branch should be tagged with a SemVer Tag
+### npins (<https://github.com/andir/npins>)
 
-Non-SemVer Tags are not encouraged (at least not for long-lived purposes) but allowed
+1. Add dependency:
 
-### GitHub Releases
+   ```bash
+   npins add git https://github.com/Malix-Labs/Nix_Patcher -n patcher
+   ```
 
-Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
+2. Import in Nix expression:
 
-Each SemVer Tag pushed to the default branch is meant to be released
+   ```nix
+   patcher = import (import ./npins).patcher { inherit pkgs; };
+   ```
 
-### Deployments
+### niv (<https://github.com/nmattia/niv>)
 
-Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
+1. Add dependency:
 
-Each GitHub Release is meant to be deployed
+   ```bash
+   niv add Malix-Labs/Nix_Patcher -n patcher
+   ```
 
-Deployments are meant to be executed from a pipeline (preferably GitHub Workflow) triggered by the GitHub Deployments
+2. Import in Nix expression:
 
-### [Rulesets](https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)
+   ```nix
+   patcher = import (import ./nix/sources.nix).patcher { inherit pkgs; };
+   ```
 
-Managed declaratively via [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra):
+### builtins.fetchGit
 
-| Type | Name | Status | Bypass | Targets | Rules |
-| --- | --- | --- | --- | --- | --- |
-| Branch | Archives | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Always allow</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ `archive/**/*`</li><li>+ `release/*/archive/**/*`</li></ul> | <ul><li>Restrict updates</li><li>Restrict deletions</li><li>Block force pushes</li></ul> |
-| Branch | Issues | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Always allow</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ `issue/*`</li><li>+ `release/*/issue/*`</li></ul> | <ul><li>Restrict creations</li><li>Restrict deletions</li><li>Block force pushes</li></ul> |
-| Branch | Production - Constructive | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Allow for pull requests only</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ Default</li><li>+ `release/*`</li></ul> | <ul><li>Restrict creations</li><li>Require signed commits</li><li>Require a pull request before merging<ul><li>Required approvals: 0</li><li>Dismiss stale pull request approvals when new commits are pushed</li><li>Require review from Code Owners</li><li>Require approval of the most recent reviewable push</li><li>Require conversation resolution before merging</li></ul></li><li>Require code scanning results<ul><li>CodeQL - High or higher - Errors</li></ul></li></ul> |
-| Branch | Production - Destructive | Active | <ul><li>Repository admin _(Role)_ - Always allow</li></ul> | <ul><li>+ Default</li><li>+ `release/*`</li></ul> | <ul><li>Restrict deletions</li><li>Block force pushes</li></ul> |
-| Tag | Semantic Versioning - Constructive | Active | <ul><li>Repository admin _(Role)_</li><li>Maintainer _(Role)_</li><li>Dependabot _(App • github)_ _(opt-in)_</li></ul> | <ul><li>+ `v[0-9]*`</li></ul> | <ul><li>Restrict creations</li><li>Restrict updates</li><li>Require signatures</li></ul> |
-| Tag | Semantic Versioning - Destructive | Active | <ul><li>Repository admin _(Role)_</li></ul> | <ul><li>+ `v[0-9]*`</li></ul> | <ul><li>Restrict deletions</li><li>Block force pushes</li></ul> |
+```nix
+patcher = import (builtins.fetchGit {
+  url = "https://github.com/Malix-Labs/Nix_Patcher.git";
+  rev = "<COMMIT_HASH>";
+}) { inherit pkgs; };
+```
 
-### [GitHub Issue Types](https://docs.github.com/issues/tracking-your-work-with-issues/using-issues/managing-issue-types-in-an-organization)
+### builtins.getFlake
 
-Configured at the account/organization level:
+```nix
+patcher = (builtins.getFlake "github:Malix-Labs/Nix_Patcher").lib.forPkgs pkgs;
+```
 
-| Name | Description | Color |
-| --- | --- | --- |
-| Bug | Undesirable Behavior | Orange |
-| Feature | New Functionality | Green |
-| Update | | Yellow |
-| Enhancement | Work on Existing Functionality | Blue |
-| Deprecation | | Red |
+## Core APIs
 
-### GitHub Issue Fields
+Nix_Patcher provides dedicated patchers for each level of the Nix evaluation stack:
 
-Configured at the account/organization level (Public, Single Select, pinned to all issue types):
+* `lib.package` (alias `lib.pkg`): Non-IFD package patching via `overrideAttrs`.
+* `lib.file`: Streaming single-file patching in an ultra-lightweight derivation.
+* `lib.module`: System module patcher with automated `disabledModules` replacement.
+* `lib.tree`: Copy-on-write directory patching via symlink forest and selective unlinking.
+* `lib.flake`: Pure flake re-hydration and output evaluation without `--impure`.
+* `lib.patch`: Polymorphic dispatcher automatically selecting the optimal patcher.
 
-| Field | Options |
-| --- | --- |
-| Effort | Extreme, Hard, Medium, Easy, Trivial |
-| Priority | Urgent, High, Medium, Low, Minor |
+### 1. lib.package / lib.pkg
 
-### [GitHub Milestones](https://docs.github.com/issues/using-labels-and-milestones-to-track-work/creating-and-editing-milestones-for-issues-and-pull-requests)
+Applies patches to a Nixpkgs package without Import-From-Derivation (IFD). Evaluation cost is zero milliseconds because it appends patches directly to `overrideAttrs`.
 
-- "v1.0.0"
+```nix
+patchedHello = patcher.package {
+  pkg = pkgs.hello;
+  patches = [
+    ./fix-greeting.patch
+    (fetchurl {
+      url = "https://github.com/owner/repo/pull/123.patch";
+      hash = "sha256-...";
+    })
+  ];
+};
+```
 
-### [GitHub Issue and Pull Request Template](https://docs.github.com/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)
+If a patch target is an entire directory tree (such as a full PR branch fetch), `lib.package` automatically normalizes it into a unified diff against package sources before applying.
 
-### [GitHub Project Template](https://docs.github.com/issues/planning-and-tracking-with-projects/managing-your-project/managing-project-templates-in-your-organization#copying-a-project-as-a-template)
+### 2. lib.file
 
-The best starting [GitHub project template](https://docs.github.com/issues/planning-and-tracking-with-projects/managing-your-project/managing-project-templates-in-your-organization#copying-a-project-as-a-template) for any project scale
+Applies unified diff patches to an individual file in a local micro-derivation. Tries `-p1` by default and falls back to `-p0` automatically.
 
-### [GitHub Discussions Sections & Categories](https://docs.github.com/discussions/managing-discussions-for-your-community/managing-categories-for-discussions)
+```nix
+patchedScript = patcher.file {
+  file = ./scripts/deploy.sh;
+  patches = [ ./patches/fix-flags.patch ];
+};
+```
 
-#### Sections
+### 3. lib.module
 
-| Name | Emoji | Categories |
-| --- | --- | --- |
-| Development | 🧑‍💻 | None |
-| Usage | ✔️ | None |
+Patches an upstream NixOS, Home Manager, or nix-darwin module file and returns a module replacement specification with `disabledModules` and `imports`.
 
-#### Categories
+```nix
+{
+  imports = [
+    (patcher.module {
+      module = "services/networking/ssh.nix";
+      src = nixpkgs;
+      type = "nixos";
+      patches = [ ./fix-sshd-config.patch ];
+    })
+  ];
+}
+```
 
-| Name | Emoji | Description | Format | Section |
-| --- | --- | --- | --- | --- |
-| Announcements | 📣 | | Announcement | None |
-| General | 💬 | | Open-ended discussion | None |
-| Questions | ❔ | | Question / Answer | None |
-| Poll | 🗳️ | | Poll | None |
+The resulting attribute set seamlessly disables the upstream module path and imports the patched variant:
 
-### [GitHub Discussion Category Form](https://docs.github.com/discussions/managing-discussions-for-your-community/creating-discussion-category-forms)
+```nix
+{
+  disabledModules = [ "<nixpkgs>/nixos/modules/services/networking/ssh.nix" ];
+  imports = [ "/nix/store/...-ssh.nix" ];
+}
+```
 
-### GitHub Actions
+### 4. lib.tree
 
-- **CI (`build.yml`, `check.yml`, `hestia-gc.yml`)**: Nix build, flake checks, and cache GC via [Malix-Labs/CIX](https://github.com/Malix-Labs/CIX)
-- **Template Sync (`remplate.yml`)**: Daily upstream template sync via [Malix-Labs/remplate](https://github.com/Malix-Labs/remplate)
+Applies patches to a full directory tree or source tree. Uses a copy-on-write symlink forest (`cp -as`), unlinks only the specific files modified by patches, and applies patches in batch.
 
-Planned:
+```nix
+patchedSrc = patcher.tree {
+  src = inputs.my-upstream-repo;
+  patches = [
+    ./patches/feature-a.patch
+    ./patches/feature-b.patch
+  ];
+};
+```
 
-- On issue create:
-	- [ ] [Create a branch named as the issue ID and link it to the created issue](https://docs.github.com/issues/tracking-your-work-with-issues/creating-a-branch-for-an-issue)
-		- On first commit push to this branch:
-			- [ ] Create a [draft pull request](https://docs.github.com/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request#marking-a-pull-request-as-ready-for-review) to the [parent issue](https://docs.github.com/issues/managing-your-tasks-with-tasklists/about-tasklists#about-tasklists-and-issue-hierarchy:~:text=You%20can%20create-,parent,-and%20child%20relationships) if any, else `main`
-- On push to `main`:
-	- [ ] Create a [draft release](https://docs.github.com/repositories/releasing-projects-on-github/managing-releases-in-a-repository#:~:text=release%20later%2C%20click-,Save%20draft,-.%20You%20can%20then) with a tag annotated with the latest semver tag incremented by one patch
+Supports applying raw PR directory trees directly without manual diff generation:
 
-### GitHub Files
+```nix
+patchedSrc = patcher.tree {
+  src = inputs.base-repo;
+  patches = [
+    inputs.pr-1-tree
+    ./additional-fix.patch
+  ];
+};
+```
 
-Fully featured with GitHub community health and configuration files (account/org-wide defaults can be hosted in a `.github` repository such as [Malix-Labs/.github](https://github.com/Malix-Labs/.github)).
+### 5. lib.flake
 
-### GitHub Settings
+Applies patches to an upstream flake input and evaluates its outputs in 100% pure evaluation mode. Does not require `--impure` or `builtins.getFlake`.
 
-Managed declaratively via [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra) (non-default settings applied on top of GitHub's defaults):
+```nix
+patchedNixpkgs = patcher.flake {
+  flake = inputs.nixpkgs;
+  patches = [ ./nixpkgs-fix.patch ];
+  inputs = { };
+};
 
-- **Features**: Discussions enabled, Wiki disabled
-- **Pull Requests**: Merge commit title `PR_TITLE` with blank body, auto-merge enabled, always suggest updating PR branches, automatically delete head branches
-- **Security**: Vulnerability alerts (Dependabot alerts) enabled
+# Access patched flake outputs directly
+myPackage = patchedNixpkgs.legacyPackages.x86_64-linux.my-tool;
+```
+
+### 6. lib.patch
+
+Polymorphic entry point that inspects the target type and routes to the appropriate patcher:
+
+* If target has `overrideAttrs` and `src` -> delegates to `lib.package`.
+* If target has flake outputs -> delegates to `lib.flake`.
+* If target is a single file -> delegates to `lib.file`.
+* Otherwise -> delegates to `lib.tree`.
+
+```nix
+patchedEntity = patcher.patch {
+  target = pkgs.hello; # Or a file path, tree, or flake input
+  patches = [ ./fix.patch ];
+};
+```
+
+## Architecture and Design Rationale
+
+### Ephemeral 3-Way Merge vs Nix Tree Patching
+
+In traditional Git workflows, merging multiple external PRs requires creating merge commits across branches. When done ephemerally in Git, Git must parse commit trees and resolve index blobs.
+
+In Nix:
+
+1. Package patching operates entirely in derivation attributes (`overrideAttrs`), with zero evaluation overhead and zero store duplication.
+2. Single file patching isolates changes to a streaming `runCommandLocal` derivation.
+3. Directory tree patching uses a copy-on-write symlink forest (`cp -as`) pointing back to the upstream store path. Only mutated files are unlinked and written, avoiding full directory copies.
+4. Pure flake re-hydration imports the patched tree's `flake.nix` directly, preserving pure evaluation invariants without store-path context leakage.
+
+## Development and Verification
+
+Run test suites:
+
+```bash
+nix flake check --allow-import-from-derivation
+```
+
+Run pre-commit formatters:
+
+```bash
+nix fmt
+```
+
+Enter development shell:
+
+```bash
+nix develop
+```
