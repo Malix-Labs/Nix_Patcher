@@ -8,67 +8,67 @@ Declarative, zero-maintenance Nix library to patch external packages, files, mod
 
 1. Add to `flake.nix`:
 
-   ```nix
-   inputs.patcher = {
-     url = "github:Malix-Labs/Nix_Patcher";
-     inputs.nixpkgs.follows = "nixpkgs";
-   };
-   ```
+	```nix
+	inputs.patcher = {
+		url = "github:Malix-Labs/Nix_Patcher";
+		inputs.nixpkgs.follows = "nixpkgs";
+	};
+	```
 
 2. Update lockfile:
 
-   ```bash
-   nix flake update patcher
-   ```
+	```bash
+	nix flake update patcher
+	```
 
 ### tack (<https://github.com/manic-systems/tack>)
 
 1. Add dependency:
 
-   ```bash
-   tack add patcher https://github.com/Malix-Labs/Nix_Patcher
-   ```
+	```bash
+	tack add patcher https://github.com/Malix-Labs/Nix_Patcher
+	```
 
 2. Import in Nix expression:
 
-   ```nix
-   patcher = import (import ./.tack).patcher { inherit pkgs; };
-   ```
+	```nix
+	patcher = import (import ./.tack).patcher { inherit pkgs; };
+	```
 
 ### npins (<https://github.com/andir/npins>)
 
 1. Add dependency:
 
-   ```bash
-   npins add git https://github.com/Malix-Labs/Nix_Patcher -n patcher
-   ```
+	```bash
+	npins add git https://github.com/Malix-Labs/Nix_Patcher -n patcher
+	```
 
 2. Import in Nix expression:
 
-   ```nix
-   patcher = import (import ./npins).patcher { inherit pkgs; };
-   ```
+	```nix
+	patcher = import (import ./npins).patcher { inherit pkgs; };
+	```
 
 ### niv (<https://github.com/nmattia/niv>)
 
 1. Add dependency:
 
-   ```bash
-   niv add Malix-Labs/Nix_Patcher -n patcher
-   ```
+	```bash
+	niv add Malix-Labs/Nix_Patcher -n patcher
+	```
 
 2. Import in Nix expression:
 
-   ```nix
-   patcher = import (import ./nix/sources.nix).patcher { inherit pkgs; };
-   ```
+	```nix
+	patcher = import (import ./nix/sources.nix).patcher { inherit pkgs; };
+	```
 
 ### builtins.fetchGit
 
 ```nix
 patcher = import (builtins.fetchGit {
-  url = "https://github.com/Malix-Labs/Nix_Patcher.git";
-  rev = "<COMMIT_HASH>";
+	url = "https://github.com/Malix-Labs/Nix_Patcher.git";
+	rev = "<COMMIT_HASH>";
 }) { inherit pkgs; };
 ```
 
@@ -95,14 +95,14 @@ Applies patches to a Nixpkgs package without Import-From-Derivation (IFD). Evalu
 
 ```nix
 patchedHello = patcher.package {
-  pkg = pkgs.hello;
-  patches = [
-    ./fix-greeting.patch
-    (fetchurl {
-      url = "https://github.com/owner/repo/pull/123.patch";
-      hash = "sha256-...";
-    })
-  ];
+	pkg = pkgs.hello;
+	patches = [
+		./fix-greeting.patch
+		(fetchurl {
+			url = "https://github.com/owner/repo/pull/123.patch";
+			hash = "sha256-...";
+		})
+	];
 };
 ```
 
@@ -114,8 +114,8 @@ Applies unified diff patches to an individual file in a local micro-derivation. 
 
 ```nix
 patchedScript = patcher.file {
-  file = ./scripts/deploy.sh;
-  patches = [ ./patches/fix-flags.patch ];
+	file = ./scripts/deploy.sh;
+	patches = [ ./patches/fix-flags.patch ];
 };
 ```
 
@@ -125,14 +125,14 @@ Patches an upstream NixOS, Home Manager, or nix-darwin module file and returns a
 
 ```nix
 {
-  imports = [
-    (patcher.module {
-      module = "services/networking/ssh.nix";
-      src = nixpkgs;
-      type = "nixos";
-      patches = [ ./fix-sshd-config.patch ];
-    })
-  ];
+	imports = [
+		(patcher.module {
+			module = "services/networking/ssh.nix";
+			src = nixpkgs;
+			type = "nixos";
+			patches = [ ./fix-sshd-config.patch ];
+		})
+	];
 }
 ```
 
@@ -140,8 +140,8 @@ The resulting attribute set seamlessly disables the upstream module path and imp
 
 ```nix
 {
-  disabledModules = [ "<nixpkgs>/nixos/modules/services/networking/ssh.nix" ];
-  imports = [ "/nix/store/...-ssh.nix" ];
+	disabledModules = [ "<nixpkgs>/nixos/modules/services/networking/ssh.nix" ];
+	imports = [ "/nix/store/...-ssh.nix" ];
 }
 ```
 
@@ -151,11 +151,11 @@ Applies patches to a full directory tree or source tree. Uses a copy-on-write sy
 
 ```nix
 patchedSrc = patcher.tree {
-  src = inputs.my-upstream-repo;
-  patches = [
-    ./patches/feature-a.patch
-    ./patches/feature-b.patch
-  ];
+	src = inputs.my-upstream-repo;
+	patches = [
+		./patches/feature-a.patch
+		./patches/feature-b.patch
+	];
 };
 ```
 
@@ -163,11 +163,11 @@ Supports applying raw PR directory trees directly without manual diff generation
 
 ```nix
 patchedSrc = patcher.tree {
-  src = inputs.base-repo;
-  patches = [
-    inputs.pr-1-tree
-    ./additional-fix.patch
-  ];
+	src = inputs.base-repo;
+	patches = [
+		inputs.pr-1-tree
+		./additional-fix.patch
+	];
 };
 ```
 
@@ -177,9 +177,9 @@ Applies patches to an upstream flake input and evaluates its outputs in 100% pur
 
 ```nix
 patchedNixpkgs = patcher.flake {
-  flake = inputs.nixpkgs;
-  patches = [ ./nixpkgs-fix.patch ];
-  inputs = { };
+	flake = inputs.nixpkgs;
+	patches = [ ./nixpkgs-fix.patch ];
+	inputs = { };
 };
 
 # Access patched flake outputs directly
@@ -197,8 +197,8 @@ Polymorphic entry point that inspects the target type and routes to the appropri
 
 ```nix
 patchedEntity = patcher.patch {
-  target = pkgs.hello; # Or a file path, tree, or flake input
-  patches = [ ./fix.patch ];
+	target = pkgs.hello; # Or a file path, tree, or flake input
+	patches = [ ./fix.patch ];
 };
 ```
 

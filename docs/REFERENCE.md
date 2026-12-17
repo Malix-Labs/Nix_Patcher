@@ -28,14 +28,14 @@ package :: { pkg :: Derivation; patches :: Path | String | Derivation | [ Path |
 
 ```nix
 patchedHello = patcher.package {
-  pkg = pkgs.hello;
-  patches = [
-    ./fix-greeting.patch
-    (pkgs.fetchpatch {
-      url = "https://github.com/owner/repo/pull/123.patch";
-      hash = "sha256-AAAA...";
-    })
-  ];
+	pkg = pkgs.hello;
+	patches = [
+		./fix-greeting.patch
+		(pkgs.fetchpatch {
+			url = "https://github.com/owner/repo/pull/123.patch";
+			hash = "sha256-AAAA...";
+		})
+	];
 };
 ```
 
@@ -62,8 +62,8 @@ file :: { file :: Path | String | Derivation; patches :: Path | String | Derivat
 
 ```nix
 patchedScript = patcher.file {
-  file = ./scripts/entrypoint.sh;
-  patches = [ ./patches/fix-options.patch ];
+	file = ./scripts/entrypoint.sh;
+	patches = [ ./patches/fix-options.patch ];
 };
 ```
 
@@ -92,8 +92,8 @@ module :: { module :: String | Path; patches :: Path | String | Derivation | [ P
 
 ```nix
 {
-  disabledModules = [ "<upstream-path>" ];
-  imports = [ "<patched-store-path>" ];
+	disabledModules = [ "<upstream-path>" ];
+	imports = [ "<patched-store-path>" ];
 }
 ```
 
@@ -101,14 +101,14 @@ module :: { module :: String | Path; patches :: Path | String | Derivation | [ P
 
 ```nix
 {
-  imports = [
-    (patcher.module {
-      module = "services/security/fail2ban.nix";
-      src = nixpkgs;
-      type = "nixos";
-      patches = [ ./patches/fail2ban-nftables.patch ];
-    })
-  ];
+	imports = [
+		(patcher.module {
+			module = "services/security/fail2ban.nix";
+			src = nixpkgs;
+			type = "nixos";
+			patches = [ ./patches/fail2ban-nftables.patch ];
+		})
+	];
 }
 ```
 
@@ -135,11 +135,11 @@ tree :: { src :: Path | String | Derivation; patches :: Path | String | Derivati
 
 ```nix
 patchedTree = patcher.tree {
-  src = inputs.upstream-repo;
-  patches = [
-    ./patches/0001-fix-driver.patch
-    inputs.pr-456-branch
-  ];
+	src = inputs.upstream-repo;
+	patches = [
+		./patches/0001-fix-driver.patch
+		inputs.pr-456-branch
+	];
 };
 ```
 
@@ -167,11 +167,11 @@ flake :: { flake :: AttrSet | Path | String; patches :: Path | String | Derivati
 
 ```nix
 patchedFlake = patcher.flake {
-  flake = inputs.upstream-flake;
-  patches = [ ./patches/expose-custom-package.patch ];
-  inputs = {
-    inherit (inputs) nixpkgs;
-  };
+	flake = inputs.upstream-flake;
+	patches = [ ./patches/expose-custom-package.patch ];
+	inputs = {
+		inherit (inputs) nixpkgs;
+	};
 };
 
 packageOutput = patchedFlake.packages.x86_64-linux.default;
@@ -199,14 +199,14 @@ patch :: { target :: Any; patches :: Path | String | Derivation | [ Path | Strin
 ```nix
 # Automatically routed to lib.package
 p1 = patcher.patch {
-  target = pkgs.ripgrep;
-  patches = [ ./ripgrep.patch ];
+	target = pkgs.ripgrep;
+	patches = [ ./ripgrep.patch ];
 };
 
 # Automatically routed to lib.tree
 p2 = patcher.patch {
-  target = ./source-directory;
-  patches = [ ./feature.patch ];
+	target = ./source-directory;
+	patches = [ ./feature.patch ];
 };
 ```
 
@@ -225,7 +225,7 @@ forPkgs :: Pkgs -> AttrSet
 ```nix
 customPatcher = patcher.forPkgs pkgsCross.aarch64-multiplatform;
 crossPatched = customPatcher.tree {
-  src = inputs.kernel-tree;
-  patches = [ ./board-fix.patch ];
+	src = inputs.kernel-tree;
+	patches = [ ./board-fix.patch ];
 };
 ```
